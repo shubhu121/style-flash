@@ -18,9 +18,9 @@ Each loop is the subject in motion while the backgrounds flash: the moth beats i
 
 ## What is in a frame
 
-- **Card**: fixed and centred, 48% of the width by 70% of the height, 88% opaque, with a blue halftone gradient on the right. It never moves.
-- **Subject**: stipple ink. A fixed jittered dot field sits on the card and dot size follows a tone map of the subject, so the dots stay put while the subject moves through them. Thin parts such as legs, antennae and tentacles are drawn as ink lines.
-- **Background**: one found-print image per frame, built larger than the frame, then rotated a few degrees and zoomed so type bleeds off the edges. There are 25 kinds: warning labels, torn posters, metal stencils, plastic, newsprint, blueprints, maps, receipts and more. Each has a surface texture and wear.
+- **Card**: a frosted glass sheet, fixed and centred, 48% of the width by 70% of the height. What is behind it is blurred, magnified a little and shifted, so the sheet takes on each scene's colour and shapes. It is 66% opaque at the left and thins to 50% toward the blue halftone on the right. It never moves.
+- **Subject**: stipple ink. A fixed jittered dot field sits on the card and dot size follows a tone map of the subject, so the dots stay put while the subject moves through them. Thin parts such as legs, antennae and tentacles are drawn as ink lines. The ink is multiplied onto the sheet, so it sits in the glass instead of on top of it.
+- **Background**: one world per frame. There are 35 kinds: warning labels, torn posters, metal stencils, plastic, newsprint, blueprints, maps and receipts, plus the subject's own habitat (night sky and porch light, log rings and a trail camera, sonar and open water, a botanical plate and a greenhouse), field notes and museum drawers. Each is built larger than the frame, cropped so its detail sits in the ring around the card, and lit like a photographed object. The 24 are sequenced so every cut changes value and hue.
 
 ## Files
 
@@ -38,7 +38,7 @@ Or run it directly:
 
     python3 render.py luna-moth --out videos --previews previews
 
-Names: `luna-moth`, `stag-beetle`, `moon-jelly`, `lily`. Needs Python 3 with numpy, opencv-python, Pillow and scipy, plus ffmpeg on PATH. About two minutes per loop on two cores.
+Names: `luna-moth`, `stag-beetle`, `moon-jelly`, `lily`. Needs Python 3 with numpy, opencv-python, Pillow and scipy, plus ffmpeg on PATH. About three minutes per loop on two cores.
 
 ## Layout
 
@@ -52,12 +52,12 @@ Names: `luna-moth`, `stag-beetle`, `moon-jelly`, `lily`. Needs Python 3 with num
 
 | Loop | MP4 | GIF |
 |---|---|---|
-| luna-moth | 1080x720, 96 frames, 14.40 s, 16.6 MB | 720x480, 24 frames, 3.60 s, 4.3 MB |
-| stag-beetle | 1080x720, 96 frames, 14.40 s, 16.0 MB | 720x480, 24 frames, 3.60 s, 4.4 MB |
-| moon-jelly | 1080x720, 96 frames, 14.40 s, 16.7 MB | 720x480, 24 frames, 3.60 s, 4.0 MB |
-| lily | 1080x720, 96 frames, 14.40 s, 15.7 MB | 720x480, 24 frames, 3.60 s, 4.6 MB |
+| luna-moth | 1080x720, 96 frames, 14.40 s, 17.4 MB | 720x480, 24 frames, 3.60 s, 3.5 MB |
+| stag-beetle | 1080x720, 96 frames, 14.40 s, 17.0 MB | 720x480, 24 frames, 3.60 s, 3.5 MB |
+| moon-jelly | 1080x720, 96 frames, 14.40 s, 17.6 MB | 720x480, 24 frames, 3.60 s, 2.8 MB |
+| lily | 1080x720, 96 frames, 14.40 s, 16.2 MB | 720x480, 24 frames, 3.60 s, 4.1 MB |
 
-Numbers are from ffprobe after the final render. Every GIF has 24 frames at 150 ms and loops forever. All four contact sheets were inspected. Not checked: playback on X, and on phones.
+Numbers are from ffprobe after the final render. Every GIF has 24 frames at 150 ms and loops forever. All four sequences were inspected as storyboards, and the final full-resolution contact sheets for the moth and the jellyfish. Not checked: playback on X, and on phones.
 
 ## Credits
 

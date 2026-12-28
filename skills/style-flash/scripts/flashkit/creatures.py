@@ -365,6 +365,7 @@ class MoonJelly:
 
 class Lily:
     cycles = 1
+    phase0 = 0.16
 
     def __init__(self):
         r = np.random.default_rng(11)

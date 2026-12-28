@@ -133,14 +133,70 @@ def wear(img, r, dirt=0.22, fade=0.12, scratch=0.25, speck=0.5):
     sp = cv2.GaussianBlur(sp, (0, 0), 0.8 * s) * 3.0
     return img * (1.0 - np.clip(sp * speck, 0, 0.6))[..., None]
 
-def photo(img, r, rot=3.0, zoom=1.06, grain_amt=0.02, vig=0.22, soft=0.6):
+LUMA = np.array([0.299, 0.587, 0.114], np.float32)
+
+def photo(img, r, rot=3.0, zoom=1.06, grain_amt=0.02, vig=0.22, soft=0.6, card=None, cast=0.26):
     h, w = img.shape[:2]
     a = math.radians(r.uniform(-rot, rot))
-    z = r.uniform(zoom, zoom + 0.06)
+    ca, sa = abs(math.cos(a)), abs(math.sin(a))
+    zmin = max(w / (w * ca + h * sa), h / (w * sa + h * ca))
+    fx = fy = 0.0
+    if card is None:
+        z = max(zmin * 1.01, r.uniform(zoom, zoom + 0.06))
+    else:
+        small = cv2.resize(img, (w // 4, h // 4), interpolation=cv2.INTER_AREA)
+        hh, ww = small.shape[:2]
+        x0, y0 = int(ww * (0.5 - card[0] / 2.0)), int(hh * (0.5 - card[1] / 2.0))
+        x1, y1 = int(ww * (0.5 + card[0] / 2.0)), int(hh * (0.5 + card[1] / 2.0))
+        ring = np.ones((hh, ww), bool)
+        ring[y0:y1, x0:x1] = False
+        under = np.zeros((hh, ww), bool)
+        under[y0 + 2:y1 - 2, x0 + 2:x1 - 2] = True
+        best = None
+        for zc in (1.06, 1.13, 1.22):
+            zc = max(zc, zmin * 1.02)
+            mx = (zc * (w * ca + h * sa) - w) / 2.0 * 0.9 / w
+            my = (zc * (w * sa + h * ca) - h) / 2.0 * 0.9 / h
+            for sx in (-1, 0, 1):
+                for sy in (-1, 0, 1):
+                    M = cv2.getRotationMatrix2D((ww / 2.0, hh / 2.0), math.degrees(a), zc)
+                    M[0, 2] += sx * mx * ww
+                    M[1, 2] += sy * my * hh
+                    c = cv2.warpAffine(small, M, (ww, hh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+                    g = c @ LUMA
+                    e = np.abs(cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)) + np.abs(cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3))
+                    e = cv2.GaussianBlur(e, (0, 0), 2.0)
+                    score = float(e[ring].mean() - 0.5 * e[under].mean())
+                    if best is None or score > best[0]:
+                        best = (score, zc, sx * mx, sy * my)
+        _, z, fx, fy = best
     M = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), math.degrees(a), z)
+    M[0, 2] += fx * w
+    M[1, 2] += fy * h
     out = cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
     xx, yy = grid(h, w)
+    k = int(round(1.2 * w / 1080.0))
+    if k > 0:
+        out[..., 0] = np.roll(out[..., 0], (int(r.integers(-k, k + 1)), int(r.integers(-k, k + 1))), (0, 1))
+        out[..., 2] = np.roll(out[..., 2], (int(r.integers(-k, k + 1)), int(r.integers(-k, k + 1))), (0, 1))
     out *= (1.0 + 0.12 * (0.5 - xx) + 0.08 * (0.5 - yy))[..., None]
+    if cast > 0:
+        m = np.zeros((h, w), np.uint8)
+        side = int(r.integers(0, 4))
+        f = r.uniform(0.16, 0.32)
+        if side < 2:
+            sk = r.uniform(-0.35, 0.35) * h
+            xa = f * w if side == 0 else w - f * w
+            xb = 0 if side == 0 else w
+            poly = [(xb, 0), (xa, 0), (xa + sk, h), (xb, h)]
+        else:
+            sk = r.uniform(-0.12, 0.12) * w
+            ya = f * h if side == 2 else h - f * h
+            yb = 0 if side == 2 else h
+            poly = [(0, yb), (w, yb), (w, ya + sk), (0, ya - sk)]
+        cv2.fillPoly(m, [np.array(poly, np.int32)], 255)
+        m = cv2.GaussianBlur(m.astype(np.float32) / 255.0, (0, 0), r.uniform(0.02, 0.05) * w)
+        out *= (1.0 - cast * m)[..., None]
     if soft > 0:
         out = cv2.GaussianBlur(out, (0, 0), soft * h / 720.0)
     d = np.sqrt((xx - 0.5) ** 2 + (yy - 0.5) ** 2) / 0.7071
