@@ -74,7 +74,32 @@ def icon_arrow(d, cx, cy, s, ang, fill):
     pts = rot_pts(pts, ang) + (cx, cy)
     d.polygon([tuple(p) for p in pts], fill=fill)
 
-ICONS = {'moth': icon_moth, 'beetle': icon_beetle, 'jelly': icon_jelly, 'lily': icon_lily, 'paw': icon_paw, 'bolt': icon_bolt}
+def icon_bfly(d, cx, cy, s, fill):
+    for sx in (-1, 1):
+        d.polygon([(cx + sx * s * 0.03, cy - s * 0.08), (cx + sx * s * 0.46, cy - s * 0.40), (cx + sx * s * 0.60, cy - s * 0.16), (cx + sx * s * 0.40, cy + s * 0.02)], fill=fill)
+        d.polygon([(cx + sx * s * 0.03, cy - s * 0.02), (cx + sx * s * 0.40, cy + s * 0.04), (cx + sx * s * 0.36, cy + s * 0.32), (cx + sx * s * 0.20, cy + s * 0.44), (cx + sx * s * 0.15, cy + s * 0.26), (cx + sx * s * 0.03, cy + s * 0.14)], fill=fill)
+        d.line((cx + sx * s * 0.02, cy - s * 0.18, cx + sx * s * 0.16, cy - s * 0.42), fill=fill, width=max(1, int(s * 0.025)))
+        d.ellipse((cx + sx * s * 0.16 - s * 0.03, cy - s * 0.45, cx + sx * s * 0.16 + s * 0.03, cy - s * 0.39), fill=fill)
+    d.ellipse((cx - s * 0.045, cy - s * 0.20, cx + s * 0.045, cy + s * 0.26), fill=fill)
+
+def icon_bird(d, cx, cy, s, fill):
+    d.polygon([(cx - s * 0.10, cy), (cx + s * 0.12, cy - s * 0.06), (cx + s * 0.30, cy - s * 0.02), (cx + s * 0.12, cy + s * 0.06), (cx - s * 0.10, cy + s * 0.04), (cx - s * 0.50, cy + s * 0.22), (cx - s * 0.30, cy + s * 0.02), (cx - s * 0.50, cy - s * 0.18)], fill=fill)
+    d.polygon([(cx - s * 0.02, cy - s * 0.04), (cx + s * 0.16, cy - s * 0.10), (cx - s * 0.10, cy - s * 0.46)], fill=fill)
+    d.polygon([(cx - s * 0.02, cy + s * 0.04), (cx + s * 0.16, cy + s * 0.08), (cx - s * 0.06, cy + s * 0.44)], fill=fill)
+
+def icon_ray(d, cx, cy, s, fill):
+    d.polygon([(cx + s * 0.46, cy), (cx + s * 0.20, cy - s * 0.20), (cx + s * 0.02, cy - s * 0.62), (cx - s * 0.14, cy - s * 0.20), (cx - s * 0.34, cy), (cx - s * 0.14, cy + s * 0.20), (cx + s * 0.02, cy + s * 0.62), (cx + s * 0.20, cy + s * 0.20)], fill=fill)
+    d.line((cx - s * 0.34, cy, cx - s * 0.66, cy), fill=fill, width=max(1, int(s * 0.03)))
+    for sx in (-1, 1):
+        d.polygon([(cx + s * 0.34, cy + sx * s * 0.10), (cx + s * 0.50, cy + sx * s * 0.16), (cx + s * 0.38, cy + sx * s * 0.20)], fill=fill)
+
+def icon_bat(d, cx, cy, s, fill):
+    for sx in (-1, 1):
+        d.polygon([(cx + sx * s * 0.04, cy - s * 0.08), (cx + sx * s * 0.30, cy - s * 0.30), (cx + sx * s * 0.62, cy - s * 0.16), (cx + sx * s * 0.50, cy - s * 0.04), (cx + sx * s * 0.40, cy + s * 0.12), (cx + sx * s * 0.28, cy + s * 0.02), (cx + sx * s * 0.16, cy + s * 0.16), (cx + sx * s * 0.04, cy + s * 0.08)], fill=fill)
+        d.polygon([(cx + sx * s * 0.02, cy - s * 0.16), (cx + sx * s * 0.09, cy - s * 0.36), (cx + sx * s * 0.12, cy - s * 0.14)], fill=fill)
+    d.ellipse((cx - s * 0.07, cy - s * 0.16, cx + s * 0.07, cy + s * 0.14), fill=fill)
+
+ICONS = {'moth': icon_moth, 'beetle': icon_beetle, 'jelly': icon_jelly, 'lily': icon_lily, 'paw': icon_paw, 'bolt': icon_bolt, 'bfly': icon_bfly, 'bird': icon_bird, 'ray': icon_ray, 'bat': icon_bat}
 
 def over(base, layer, cx, cy, rot=0.0, shadow=None):
     img = Image.fromarray(to_u8(base)).convert('RGBA')

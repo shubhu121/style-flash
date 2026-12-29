@@ -7,7 +7,7 @@ from . import surfaces as sf
 from .signs_a import ICONS, shadow_paste
 from .creatures import Canvas, SUBJECTS
 
-SUBJ_OF = {'moth': 'luna-moth', 'beetle': 'stag-beetle', 'jelly': 'moon-jelly', 'lily': 'lily'}
+SUBJ_OF = {'moth': 'luna-moth', 'beetle': 'stag-beetle', 'jelly': 'moon-jelly', 'lily': 'lily', 'bfly': 'swallowtail', 'bird': 'swallow', 'ray': 'manta', 'bat': 'bat'}
 
 def subject_sprite(name, ph, size, color, mode='solid'):
     cv = Canvas(size, size, 2)
@@ -351,6 +351,104 @@ def field_notes(W, H, r, t, paper_c='#f3efe2'):
     im.alpha_composite(CL.filter(ImageFilter.GaussianBlur(0.5 * u)))
     return sf.wear(to_f(im), r, dirt=0.12, fade=0.10)
 
+def meadow(W, H, r, t):
+    u = H / 100.0
+    xx, yy = grid(H, W)
+    top, bot = hexc('#5aa0dc'), hexc('#cfe6f2')
+    img = top[None, None, :] * (1 - yy[..., None]) + bot[None, None, :] * yy[..., None]
+    cl = smoothstep(0.52, 0.72, fbm(H, W, 240, r, 5))
+    img = img * (1 - 0.85 * cl[..., None]) + np.array([1.0, 1.0, 1.0], np.float32) * 0.85 * cl[..., None]
+    im = Image.fromarray(to_u8(img)).convert('RGBA')
+    d = ImageDraw.Draw(im)
+    d.polygon([(0, 0.62 * H), (0.3 * W, 0.52 * H), (0.62 * W, 0.60 * H), (W, 0.50 * H), (W, H), (0, H)], fill=(126, 176, 110, 255))
+    for k in range(260):
+        x = r.uniform(-0.02, 1.02) * W
+        hgt = r.uniform(0.14, 0.46) * H * (0.5 + 0.5 * (x / W))
+        y0 = H * r.uniform(0.98, 1.06)
+        lean = r.uniform(-0.10, 0.10) * hgt
+        d.polygon([(x - 1.2 * u, y0), (x + lean, y0 - hgt), (x + 1.2 * u, y0)], fill=(int(r.uniform(40, 90)), int(r.uniform(110, 160)), int(r.uniform(50, 80)), 255))
+    cols = [(250, 214, 70), (240, 240, 245), (226, 120, 150), (150, 110, 210)]
+    for k in range(46):
+        x = r.uniform(0, W)
+        y = r.uniform(0.62, 0.98) * H
+        rr = r.uniform(1.0, 2.4) * u
+        col = cols[int(r.integers(0, 4))]
+        for q in range(5):
+            a = q * 2 * math.pi / 5
+            d.ellipse((x + math.cos(a) * rr - rr * 0.6, y + math.sin(a) * rr - rr * 0.6, x + math.cos(a) * rr + rr * 0.6, y + math.sin(a) * rr + rr * 0.6), fill=col + (255,))
+        d.ellipse((x - rr * 0.45, y - rr * 0.45, x + rr * 0.45, y + rr * 0.45), fill=(90, 60, 20, 255))
+    return to_f(im)
+
+def sky_clouds(W, H, r, t):
+    u = H / 100.0
+    xx, yy = grid(H, W)
+    top, bot = hexc('#2f7fd0'), hexc('#a9d2ee')
+    img = top[None, None, :] * (1 - yy[..., None]) + bot[None, None, :] * yy[..., None]
+    n = fbm(H, W, 320, r, 6)
+    n2 = fbm(H, W, 90, r, 4)
+    dens = smoothstep(0.46, 0.70, n * 0.75 + n2 * 0.25)
+    shade = 0.80 + 0.20 * smoothstep(0.3, 0.8, fbm(H, W, 200, r, 3))
+    cloud = np.stack([shade, shade, shade * 1.02], -1)
+    img = img * (1 - dens[..., None]) + cloud * dens[..., None]
+    im = Image.fromarray(to_u8(img)).convert('RGBA')
+    for k in range(7):
+        paste_icon(im, ICONS['bird'], r.uniform(0.05, 0.95) * W, r.uniform(0.08, 0.5) * H, r.uniform(1.6, 3.0) * u, (30, 40, 60, 220), r.uniform(-30, 30))
+    d = ImageDraw.Draw(im)
+    text_box(d, (4 * u, H - 9 * u, 80 * u, H - 4 * u), t['map_label'] + '   1013 HPA   WIND SW 12 KT', 'plex_m', 2.6 * u, (250, 252, 255, 230), fit=False)
+    return to_f(im)
+
+def ocean(W, H, r, t):
+    u = H / 100.0
+    xx, yy = grid(H, W)
+    top, bot = hexc('#1b8fb0'), hexc('#06283c')
+    img = top[None, None, :] * (1 - yy[..., None] ** 0.8) + bot[None, None, :] * yy[..., None] ** 0.8
+    shafts = np.zeros((H, W), np.float32)
+    for k in range(7):
+        x0 = r.uniform(-0.1, 0.9) * W
+        wdt = r.uniform(0.03, 0.09) * W
+        slant = r.uniform(0.25, 0.5)
+        shafts += np.exp(-((xx * W - (x0 + slant * yy * H)) / wdt) ** 2) * r.uniform(0.4, 1.0) * (1 - yy) ** 1.2
+    img = img + np.clip(shafts, 0, 1)[..., None] * np.array([0.30, 0.42, 0.40], np.float32)
+    bed = smoothstep(0.80, 0.84, yy + 0.05 * (fbm(H, W, 200, r, 3) - 0.5))
+    sand = hexc('#c9b98a')[None, None, :] * (0.7 + 0.3 * fbm(H, W, 40, r, 3))[..., None]
+    img = img * (1 - bed[..., None]) + sand * bed[..., None]
+    im = Image.fromarray(to_u8(np.clip(img, 0, 1))).convert('RGBA')
+    d = ImageDraw.Draw(im)
+    for k in range(40):
+        x = r.uniform(0, W)
+        y = r.uniform(0, H)
+        rr = r.uniform(0.3, 1.1) * u
+        d.ellipse((x - rr, y - rr, x + rr, y + rr), outline=(220, 245, 250, 170), width=max(1, int(0.15 * u)))
+    for k in range(14):
+        paste_icon(im, ICONS['bird'], r.uniform(0.05, 0.95) * W, r.uniform(0.3, 0.72) * H, r.uniform(1.2, 2.2) * u, (12, 40, 60, 200), r.uniform(-15, 15))
+    return to_f(im)
+
+def cave(W, H, r, t):
+    u = H / 100.0
+    base = sf.painted(H, W, r, '#1a1614', var=0.25, chips=0.0, scratches=60)
+    xx, yy = grid(H, W)
+    beam = np.exp(-((xx - 0.42) / 0.20) ** 2) * np.exp(-((yy - 0.55) / 0.55) ** 2)
+    img = base * (0.5 + 1.6 * beam)[..., None] + np.array([0.10, 0.09, 0.07], np.float32) * beam[..., None]
+    im = Image.fromarray(to_u8(np.clip(img, 0, 1))).convert('RGBA')
+    d = ImageDraw.Draw(im)
+    rock = (14, 11, 10, 255)
+    x = -0.02 * W
+    while x < W:
+        w = r.uniform(0.03, 0.09) * W
+        hgt = r.uniform(0.10, 0.42) * H
+        d.polygon([(x, 0), (x + w, 0), (x + w * r.uniform(0.4, 0.6), hgt)], fill=rock)
+        x += w * r.uniform(0.6, 1.3)
+    x = -0.02 * W
+    while x < W:
+        w = r.uniform(0.04, 0.10) * W
+        hgt = r.uniform(0.06, 0.22) * H
+        d.polygon([(x, H), (x + w, H), (x + w * r.uniform(0.4, 0.6), H - hgt)], fill=rock)
+        x += w * r.uniform(0.7, 1.4)
+    for k in range(7):
+        paste_icon(im, ICONS['bat'], r.uniform(0.08, 0.92) * W, r.uniform(0.10, 0.34) * H, r.uniform(2.2, 3.6) * u, (8, 7, 6, 255), 180 + r.uniform(-12, 12))
+    text_box(d, (4 * u, H - 9 * u, 70 * u, H - 4 * u), t['map_label'] + '   11 C   HUM 92%', 'plex_m', 2.6 * u, (190, 180, 160, 220), fit=False)
+    return to_f(im)
+
 ARCH = {
     'night_sky': night_sky,
     'porch_light': porch_light,
@@ -362,4 +460,8 @@ ARCH = {
     'greenhouse': greenhouse,
     'specimen_drawer': specimen_drawer,
     'field_notes': field_notes,
+    'meadow': meadow,
+    'sky_clouds': sky_clouds,
+    'ocean': ocean,
+    'cave': cave,
 }

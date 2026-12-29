@@ -472,4 +472,7 @@ class Lily:
             if q[0] > 0.0:
                 draw_tepal(q)
 
+from .creatures3d import SUBJECTS3D
+
 SUBJECTS = {'luna-moth': LunaMoth, 'stag-beetle': StagBeetle, 'moon-jelly': MoonJelly, 'lily': Lily}
+SUBJECTS.update(SUBJECTS3D)

@@ -11,16 +11,25 @@ A style-flash loop holds one subject on a card and swaps the whole world behind 
 
     python3 scripts/render.py luna-moth --out videos --previews previews
 
-Names: `luna-moth`, `stag-beetle`, `moon-jelly`, `lily`. Needs Python 3 with numpy, opencv-python, Pillow and scipy, plus ffmpeg on PATH. About three minutes per loop on two cores. Writes `<name>.mp4` (1080x720, the loop repeated four times), `<name>.gif` (720x480, one loop) and `previews/<name>-sheet.jpg` (every frame on one sheet).
+Names: `luna-moth`, `stag-beetle`, `moon-jelly`, `lily`, `swallowtail`, `swallow`, `manta`, `bat`. Needs Python 3 with numpy, opencv-python, Pillow and scipy, plus ffmpeg on PATH. About three minutes per loop on two cores. Writes `<name>.mp4` (1080x720, the loop repeated four times), `<name>.gif` (720x480, one loop) and `previews/<name>-sheet.jpg` (every frame on one sheet).
 
 ## Make a new loop
 
-1. Subject, in `scripts/flashkit/creatures.py`: a class with `cycles` (motion cycles per loop; it must divide the frame count), an optional `phase0` (where in the cycle frame 0 starts) and `draw(cv, ph)` with `ph` from 0 to 1. Draw tone with `poly`, `ellipse`, `stroke` and `blob`; put anything thinner than about three stipple dots (legs, antennae, tentacles) in the line layer with `line`. Coordinates are card space: x and y run from -1 to 1, origin at the card centre, y down. Keep the subject inside +-0.9.
-2. Check shape and motion before styling: `python3 scripts/tools/sil.py <name> 12 previews/_sil.png`, then read the sheet. Fix proportions and poses until the silhouette is recognisable at thumbnail size and the motion reads. Only then add tone. The subject is what people look at.
+1. Subject, in `scripts/flashkit/creatures.py` (flat) or `creatures3d.py` (in perspective): a class with `cycles` (motion cycles per loop; it must divide the frame count), an optional `phase0` (where in the cycle frame 0 starts) and `draw(cv, ph)` with `ph` from 0 to 1. Draw tone with `poly`, `ellipse`, `stroke` and `blob`; put anything thinner than about three stipple dots (legs, antennae, tentacles) in the line layer with `line`. Coordinates are card space: x and y run from -1 to 1, origin at the card centre, y down. Keep the subject inside +-0.9.
+2. Check shape and motion before styling: `python3 scripts/tools/sil.py <name> 12 previews/_sil.png`, then read the sheet. Fix proportions and poses until the silhouette is recognisable at thumbnail size in every frame, including the folded ones. Only then add tone. The subject is what people look at.
 3. Copy, in `scripts/flashkit/themes.py`: one dict of warning-sign text about the subject. Every background reads from it.
 4. Background set, in `scripts/flashkit/videos.py`: 24 `(archetype, kwargs)` entries. The first entry is the hero frame and stays first. `sequence()` in `compose.py` orders the rest so that every cut changes value, hue and busyness, including the cut from frame 23 back to frame 0, and keeps the same archetype apart. Colour variants are kwargs, for example `('warn_label', dict(header='#d9281c', wall='#0f3a4a'))`.
 5. Preview the sequence at low resolution: `python3 scripts/tools/seq.py <name> previews/_seq.png` (about ten seconds). Read the sheet as a storyboard: every cut should land, the card should read on every background, and no two neighbours should look like the same world.
 6. Render and inspect: run the renderer, open the contact sheet, then look at six consecutive frames at full size with `python3 scripts/tools/full.py <name> 0,1,2,3,4,5 previews/_full.png`. Check that the subject reads, the card does not move, and frame 23 flows back into frame 0. Delete the `_*.png` scratch sheets afterwards.
+
+## Subjects in perspective
+
+The original moth GIF is a 3D moth: the wings clap from flat to closed above the body, the camera drifts around it, and the tone changes as the surfaces turn. Flat top-down poses with squashed wings read as forced. For anything that flaps, swims or turns, build it with the rig in `rig.py`; `creatures3d.py` has four worked examples.
+
+- `Cam(alpha, eps, roll, dist, scale)` is a camera with perspective. `alpha` is where you stand around the subject (0 in front, -90 degrees at its right side), `eps` how far above it, `roll` the screen tilt. Let all three drift slowly over the loop so the view changes the way the original does.
+- A surface is a function `(S, T) -> 3D points`. `patch()` tessellates it, depth-sorts the quads, shades them by angle (`tone` for the near side, `back` for the far side, `nref` says which side is the top) and draws them into the Canvas. `decal()` and `pline()` draw markings and veins in the surface's own coordinates, so they turn with it. `order_depth()` sorts whole surfaces; give a wing that must always cover another a small positive `bias`.
+- Motion that feels natural: an uneven stroke (quick down, slower up), the outer part of a wing or fin lagging the root, the hind wing or far fin lagging the near one, the body bobbing against the stroke, and a first frame with the wings spread (`phase0`).
+- Keep the subject large in the card: about two thirds of its width with the wings open.
 
 ## Direct the backgrounds
 
@@ -42,18 +51,20 @@ Names: `luna-moth`, `stag-beetle`, `moon-jelly`, `lily`. Needs Python 3 with num
 
 ## Add a background archetype
 
-In `scripts/flashkit/signs_a.py`, `signs_b.py` or `signs_c.py`, write `def my_bg(W, H, r, t, **kw)` that returns a float32 HxWx3 image in 0..1 at working resolution (twice the output). Start from a surface in `surfaces.py`, draw with PIL, finish with `surfaces.wear` when it is print. `backgrounds.make_bg` applies the crop and the photo finish. Register the function in the module's `ARCH` dict. `subject_sprite` and `paste_icon` in `signs_c.py` put the subject itself into a background.
+In `scripts/flashkit/signs_a.py`, `signs_b.py` or `signs_c.py`, write `def my_bg(W, H, r, t, **kw)` that returns a float32 HxWx3 image in 0..1 at working resolution (twice the output). Start from a surface in `surfaces.py`, draw with PIL, finish with `surfaces.wear` when it is print. `backgrounds.make_bg` applies the crop and the photo finish. Register the function in the module's `ARCH` dict. `subject_sprite` and `paste_icon` in `signs_c.py` put the subject itself into a background; a new subject needs an icon in `signs_a.ICONS` and an entry in `SUBJ_OF`.
 
 ## Layout
 
     scripts/render.py              render one loop to MP4, GIF and contact sheet
     scripts/flashkit/core.py       noise, type, layers, splines
     scripts/flashkit/ink.py        stipple dots, halftone, frosted card compositing
+    scripts/flashkit/rig.py        camera, depth-sorted surfaces, decals
     scripts/flashkit/surfaces.py   textures, wear, crop chooser, photo finish
     scripts/flashkit/signs_a.py    signage and print archetypes, icons
     scripts/flashkit/signs_b.py    more signage, screens, maps
     scripts/flashkit/signs_c.py    habitat and world archetypes
-    scripts/flashkit/creatures.py  Canvas and the subjects
+    scripts/flashkit/creatures.py  Canvas and the flat subjects
+    scripts/flashkit/creatures3d.py  subjects in perspective
     scripts/flashkit/themes.py     sign copy per subject
     scripts/flashkit/videos.py     background set per loop
     scripts/flashkit/compose.py    sequencer and frame assembly
